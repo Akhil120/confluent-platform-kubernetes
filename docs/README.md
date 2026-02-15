@@ -16,6 +16,7 @@ This directory contains comprehensive documentation for the Confluent Platform d
 
 | Document | Purpose | When to Use |
 |----------|---------|-------------|
+| **[STORAGE-PRODUCTION.md](STORAGE-PRODUCTION.md)** | Storage differences between local (Docker Desktop) and production environments | **IMPORTANT** - Before production deployment |
 | **[dns-setup.md](dns-setup.md)** | DNS configuration for local development and production environments | During initial setup |
 | **[ingress-setup.md](ingress-setup.md)** | NGINX Ingress Controller setup with SSL passthrough for mTLS | During initial setup |
 | **[hosts-entries.txt](hosts-entries.txt)** | Required `/etc/hosts` entries for local development | Quick reference |
@@ -55,6 +56,19 @@ A hands-on guide that walks you through:
 
 **Duration**: 15-20 minutes
 **Status**: ✅ Complete testing procedure
+
+### STORAGE-PRODUCTION.md
+**Local vs Production Storage**
+
+Critical document explaining:
+- Why Docker Desktop requires manual directory creation
+- How production storage works with dynamic provisioning
+- StorageClass configuration for AWS, Azure, GCP
+- On-premises storage options (Ceph, Portworx, OpenEBS)
+- Migration path from local to production
+- Troubleshooting storage issues
+
+**Key Takeaway**: The manual PV directory setup is ONLY needed for Docker Desktop. Production environments use cloud storage provisioners that handle everything automatically.
 
 ### ACCESS-GUIDE.md
 **Service Access & Configuration**
@@ -130,11 +144,12 @@ Copy-paste ready `/etc/hosts` entries for:
 2. ⭐ [TESTING-DATA-PERSISTENCE.md](TESTING-DATA-PERSISTENCE.md) - Test it yourself
 
 ### Production Preparation
-1. Review [DATA-PERSISTENCE-SOLUTION.md](DATA-PERSISTENCE-SOLUTION.md) "Production Considerations" section
-2. Test recovery procedure with [TESTING-DATA-PERSISTENCE.md](TESTING-DATA-PERSISTENCE.md)
-3. Implement monitoring and backups (covered in DATA-PERSISTENCE-SOLUTION.md)
-4. Update DNS to production domains (see [dns-setup.md](dns-setup.md))
-5. Replace self-signed certificates with CA-signed certificates
+1. ⭐ [STORAGE-PRODUCTION.md](STORAGE-PRODUCTION.md) - Understand local vs production storage
+2. Review [DATA-PERSISTENCE-SOLUTION.md](DATA-PERSISTENCE-SOLUTION.md) "Production Considerations" section
+3. Test recovery procedure with [TESTING-DATA-PERSISTENCE.md](TESTING-DATA-PERSISTENCE.md)
+4. Implement monitoring and backups (covered in DATA-PERSISTENCE-SOLUTION.md)
+5. Update DNS to production domains (see [dns-setup.md](dns-setup.md))
+6. Replace self-signed certificates with CA-signed certificates
 
 ## Key Concepts Explained
 

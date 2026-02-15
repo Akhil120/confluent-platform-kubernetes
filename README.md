@@ -129,6 +129,7 @@ kafka-practice/
 │   └── kafka-topic-test.yaml         # Example topic CRD
 ├── scripts/                           # Utility scripts
 │   ├── generate-certs.sh             # Generate all certificates
+│   ├── setup-pv-directories.sh       # Create PV directories (Docker Desktop)
 │   ├── update-hosts.sh               # Update /etc/hosts file
 │   └── verify-connectivity.sh        # Test cluster connectivity
 ├── config/                            # Configuration files
@@ -136,6 +137,7 @@ kafka-practice/
 └── docs/                              # Additional documentation
     ├── DATA-PERSISTENCE-SOLUTION.md  # ⭐ Data persistence guide with recovery procedure
     ├── TESTING-DATA-PERSISTENCE.md   # ⭐ Step-by-step persistence testing guide
+    ├── STORAGE-PRODUCTION.md         # ⭐ Local vs production storage differences
     ├── ACCESS-GUIDE.md               # Complete access guide
     ├── TESTING-SUMMARY.md            # Testing results
     ├── ingress-setup.md              # NGINX Ingress setup
@@ -228,7 +230,18 @@ helm upgrade --install ingress-nginx ingress-nginx \
   --set controller.extraArgs.enable-ssl-passthrough=true
 ```
 
-### 5. Deploy Confluent Platform
+### 5. Setup Persistent Volume Directories (Docker Desktop Only)
+
+```bash
+# Run setup script to create required PV directories
+cd scripts
+chmod +x setup-pv-directories.sh
+./setup-pv-directories.sh
+```
+
+**Note:** This step is only required for Docker Desktop. Production environments use proper storage provisioners that handle this automatically.
+
+### 6. Deploy Confluent Platform
 
 ```bash
 # Deploy Confluent Platform components
@@ -238,7 +251,7 @@ kubectl apply -f manifests/confluent-platform.yaml
 kubectl get pods -n confluent -w
 ```
 
-### 6. Create Bootstrap Service and Ingress
+### 7. Create Bootstrap Service and Ingress
 
 ```bash
 # Create Kafka bootstrap service
@@ -248,7 +261,7 @@ kubectl apply -f manifests/kafka-bootstrap-service.yaml
 kubectl apply -f manifests/confluent-ingress.yaml
 ```
 
-### 7. Configure DNS
+### 8. Configure DNS
 
 ```bash
 # Update /etc/hosts (requires sudo)
@@ -270,7 +283,7 @@ Or manually add to `/etc/hosts`:
 127.0.0.1 kafkarestproxy.psyncopate.ca
 ```
 
-### 8. Trust the CA Certificate (Optional - Removes Browser Warning)
+### 9. Trust the CA Certificate (Optional - Removes Browser Warning)
 
 **macOS:**
 ```bash
@@ -287,7 +300,7 @@ sudo update-ca-certificates
 
 Restart your browser completely (Cmd+Q or Ctrl+Q) after trusting the certificate.
 
-### 9. Verify Installation
+### 10. Verify Installation
 
 ```bash
 # Check all pods are running
@@ -524,7 +537,64 @@ cd scripts
 **Or proceed anyway:**
 - Click "Advanced" → "Proceed to controlcenter.psyncopate.ca"
 
-#### 5. Kafka-2 Pod Crash Looping
+#### 5. Persistent Volume Mount Failures
+
+**Symptoms:**
+```bash
+kubectl get pods -n confluent
+# Shows: kafka-0, kafka-1, kafka-2, kraftcontroller-0 in Error or CrashLoopBackOff
+
+kubectl describe pod kafka-0 -n confluent
+# Shows: "MountVolume.NewMounter initialization failed for volume 'kafka-data-0'"
+# Shows: "path '/tmp/kafka-data-0' does not exist"
+```
+
+**Root Cause:**
+On Docker Desktop, persistent volume directories don't survive restarts. The PV directories need to exist on the Docker Desktop node filesystem.
+
+**Solution - Quick Fix:**
+```bash
+# Run the setup script to create all required directories
+cd scripts
+chmod +x setup-pv-directories.sh
+./setup-pv-directories.sh
+
+# Restart failed pods
+kubectl delete pod kafka-0 kafka-1 kafka-2 kraftcontroller-0 -n confluent
+```
+
+**Solution - Manual Fix:**
+```bash
+# Create directories on Docker Desktop node
+docker run --rm --privileged --pid=host alpine:latest \
+  nsenter -t 1 -m -u -n -i -- sh -c \
+  'mkdir -p /tmp/kafka-data-0 /tmp/kafka-data-1 /tmp/kafka-data-2 \
+   /tmp/kraftcontroller-data-0 /tmp/controlcenter-data-0 /tmp/ksqldb-data-0 && \
+   chmod -R 777 /tmp/kafka-data-0 /tmp/kafka-data-1 /tmp/kafka-data-2 \
+   /tmp/kraftcontroller-data-0 /tmp/controlcenter-data-0 /tmp/ksqldb-data-0'
+
+# Verify directories were created
+docker run --rm --privileged --pid=host alpine:latest \
+  nsenter -t 1 -m -u -n -i -- ls -la /tmp/ | grep -E "(kafka|kraft|control|ksqldb)"
+
+# Restart failed pods
+kubectl delete pod kafka-0 kafka-1 kafka-2 kraftcontroller-0 -n confluent
+
+# Wait for pods to come back up
+kubectl get pods -n confluent -w
+```
+
+**Prevention:**
+Run `scripts/setup-pv-directories.sh` after every Docker Desktop restart.
+
+**Production Note:**
+This issue is specific to Docker Desktop local development. In production:
+- Use cloud storage provisioners (AWS EBS, Azure Disk, GCE PD)
+- Use distributed storage systems (Ceph, Portworx, OpenEBS)
+- Directories persist automatically on worker nodes
+- See [docs/STORAGE-PRODUCTION.md](docs/STORAGE-PRODUCTION.md) for details
+
+#### 6. Kafka-2 Pod Crash Looping
 
 **Check license error:**
 ```bash
@@ -561,6 +631,7 @@ kubectl exec -n confluent kafka-0 -- \
 
 - **⭐ [DATA-PERSISTENCE-SOLUTION.md](docs/DATA-PERSISTENCE-SOLUTION.md)**: **MUST READ** - Complete data persistence guide with tested recovery procedure
 - **⭐ [TESTING-DATA-PERSISTENCE.md](docs/TESTING-DATA-PERSISTENCE.md)**: **Step-by-step testing guide** - Verify data persistence with hands-on test procedure
+- **⭐ [STORAGE-PRODUCTION.md](docs/STORAGE-PRODUCTION.md)**: **Local vs Production Storage** - Why Docker Desktop needs manual setup and how production works
 - **[ACCESS-GUIDE.md](docs/ACCESS-GUIDE.md)**: Complete guide for accessing all services with configuration examples
 - **[TESTING-SUMMARY.md](docs/TESTING-SUMMARY.md)**: Testing results and verification steps
 - **[ingress-setup.md](docs/ingress-setup.md)**: Detailed NGINX Ingress configuration
