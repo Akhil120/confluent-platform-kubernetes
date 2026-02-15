@@ -1,0 +1,11 @@
+# Confluent Platform - Kafka Cluster (Updated for static host-based routing)
+127.0.0.1 kafka.psyncopate.ca
+127.0.0.1 b0.psyncopate.ca
+127.0.0.1 b1.psyncopate.ca
+127.0.0.1 b2.psyncopate.ca
+
+# Confluent Platform - Management & APIs
+127.0.0.1 ksqldb.psyncopate.ca
+127.0.0.1 connect.psyncopate.ca
+127.0.0.1 schemaregistry.psyncopate.ca
+127.0.0.1 kafkarestproxy.psyncopate.ca

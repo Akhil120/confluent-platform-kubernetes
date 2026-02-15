@@ -1,0 +1,48 @@
+# IDE
+.idea/
+.vscode/
+.claude/
+*.iml
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Certificates and Keys (IMPORTANT: Never commit these!)
+certs/**/*.pem
+certs/**/*.key
+certs/**/*.crt
+certs/**/*.p12
+certs/**/*.jks
+certs/**/*.cnf
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Keep README files in certs directory
+!certs/README.md
+
+# Kubernetes secrets backup
+*-backup.yaml
+secrets/
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Config files with credentials
+config/*.properties
+config/*.password
+config/*-credentials.*
+
+# Keep example config
+!config/kcat-ksqldb.config

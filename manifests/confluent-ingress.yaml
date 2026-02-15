@@ -1,0 +1,133 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: confluent-ingress
+  namespace: confluent
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-passthrough: "true"
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    ingress.kubernetes.io/ssl-passthrough: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        # Kafka bootstrap and brokers
+        - kafka.psyncopate.ca
+        - b0.psyncopate.ca
+        - b1.psyncopate.ca
+        - b2.psyncopate.ca
+        # Other Confluent components
+        - controlcenter.psyncopate.ca
+        - ksqldb.psyncopate.ca
+        - connect.psyncopate.ca
+        - schemaregistry.psyncopate.ca
+        - kafkarestproxy.psyncopate.ca
+  rules:
+    # Kafka Bootstrap Service
+    - host: kafka.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kafka-bootstrap
+                port:
+                  number: 9092
+
+    # Kafka Broker 0
+    - host: b0.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kafka-0-internal
+                port:
+                  number: 9092
+
+    # Kafka Broker 1
+    - host: b1.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kafka-1-internal
+                port:
+                  number: 9092
+
+    # Kafka Broker 2
+    - host: b2.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kafka-2-internal
+                port:
+                  number: 9092
+
+    # Control Center
+    - host: controlcenter.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: controlcenter-0-internal
+                port:
+                  number: 9021
+
+    # KsqlDB
+    - host: ksqldb.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ksqldb-0-internal
+                port:
+                  number: 8088
+
+    # Kafka Connect
+    - host: connect.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: connect-0-internal
+                port:
+                  number: 8083
+
+    # Schema Registry
+    - host: schemaregistry.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: schemaregistry-0-internal
+                port:
+                  number: 8081
+
+    # Kafka REST Proxy
+    - host: kafkarestproxy.psyncopate.ca
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kafkarestproxy-0-internal
+                port:
+                  number: 8082
